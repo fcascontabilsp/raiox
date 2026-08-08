@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Raio-X MEI — F-cas (v5)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#12161c;
+    --panel:#1b212b;
+    --panel-2:#222a36;
+    --line: rgba(237,239,242,0.08);
+    --text:#edeff2;
+    --text-dim:#9aa4b2;
+    --brand:#e0a458;
+
+    --frio:#3b82c4;
+    --ameno:#4fb286;
+    --alerta:#e0b33c;
+    --quente:#e07c3c;
+    --critico:#d64545;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1200px 600px at 50% -10%, rgba(224,164,88,0.08), transparent 60%),
+      var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:32px 16px;
+  }
+  .stage{ width:100%; max-width:560px; }
+  .brand-row{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:22px; font-family:'IBM Plex Mono',monospace; font-size:12px;
+    letter-spacing:0.08em; text-transform:uppercase; color:var(--text-dim);
+  }
+  .brand-row b{color:var(--brand); font-weight:600;}
+  .ver-tag{
+    font-size:10px; padding:2px 8px; border-radius:10px;
+    border:1px solid rgba(224,164,88,0.4); color:var(--brand);
+  }
+
+  .panel{
+    background:linear-gradient(180deg,var(--panel),var(--panel-2));
+    border:1px solid var(--line); border-radius:18px; padding:36px 32px;
+    box-shadow:0 20px 60px rgba(0,0,0,0.35); position:relative; overflow:hidden;
+  }
+  .panel::before{
+    content:""; position:absolute; top:0; left:0; right:0; height:3px;
+    background:linear-gradient(90deg,var(--frio),var(--ameno),var(--alerta),var(--quente),var(--critico));
+    opacity:0.9;
+  }
+
+  .gauge-progress{ display:flex; gap:6px; margin-bottom:28px; }
+  .notch{ height:5px; flex:1; border-radius:3px; background:rgba(255,255,255,0.08); transition:background .3s ease; }
+  .notch.done{background:var(--brand);}
+  .notch.current{background:rgba(224,164,88,0.4);}
+
+  .step-label{
+    font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:0.1em;
+    text-transform:uppercase; color:var(--text-dim); margin-bottom:10px;
+  }
+  h1.q{
+    font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:22px;
+    line-height:1.35; margin:0 0 18px 0;
+  }
+  .q-block + .q-block{ margin-top:30px; padding-top:26px; border-top:1px dashed var(--line); }
+
+  .options{ display:flex; flex-direction:column; gap:10px; }
+  .opt{
+    display:flex; align-items:center; gap:12px;
+    background:rgba(255,255,255,0.02); border:1px solid var(--line); border-radius:12px;
+    padding:14px 16px; cursor:pointer; text-align:left; color:var(--text);
+    font-family:'Inter',sans-serif; font-size:14.5px;
+    transition:border-color .15s ease, background .15s ease, transform .1s ease;
+  }
+  .opt:hover{border-color:rgba(224,164,88,0.45); background:rgba(224,164,88,0.05);}
+  .opt:active{transform:scale(0.99);}
+  .opt .dot{ width:16px; height:16px; border-radius:50%; border:2px solid var(--text-dim); flex:none; }
+  .opt.selected{border-color:var(--brand); background:rgba(224,164,88,0.1);}
+  .opt.selected .dot{border-color:var(--brand); background:var(--brand);}
+
+  .nps-row{ display:flex; gap:6px; flex-wrap:wrap; }
+  .nps-btn{
+    flex:1 1 auto; min-width:38px; height:44px;
+    background:rgba(255,255,255,0.02); border:1px solid var(--line); border-radius:8px;
+    color:var(--text); font-family:'IBM Plex Mono',monospace; font-size:14px; cursor:pointer;
+    transition:border-color .15s ease, background .15s ease;
+  }
+  .nps-btn:hover{border-color:rgba(224,164,88,0.45);}
+  .nps-btn.selected{ background:var(--brand); border-color:var(--brand); color:#1b140a; font-weight:600;}
+  .nps-labels{ display:flex; justify-content:space-between; margin-top:8px; font-size:11px; color:var(--text-dim); }
+
+  .nav-row{ display:flex; justify-content:space-between; align-items:center; margin-top:28px; }
+  .btn-back{ background:none; border:none; color:var(--text-dim); font-family:'Inter',sans-serif; font-size:13px; cursor:pointer; padding:8px 4px; }
+  .btn-back:hover{color:var(--text);}
+  .btn-back:disabled{opacity:0; pointer-events:none;}
+  .btn-next{
+    background:var(--brand); color:#1b140a; border:none; font-family:'Space Grotesk',sans-serif;
+    font-weight:600; font-size:14px; padding:12px 24px; border-radius:10px; cursor:pointer;
+    transition:opacity .15s ease, transform .1s ease;
+  }
+  .btn-next:disabled{opacity:0.35; cursor:not-allowed;}
+  .btn-next:not(:disabled):hover{opacity:0.92;}
+  .btn-next:not(:disabled):active{transform:scale(0.98);}
+
+  .intro-eyebrow{ font-family:'IBM Plex Mono',monospace; font-size:12px; letter-spacing:0.1em; text-transform:uppercase; color:var(--brand); margin-bottom:14px; }
+  .intro h1{ font-family:'Space Grotesk',sans-serif; font-size:30px; line-height:1.25; margin:0 0 14px 0; }
+  .intro p{ color:var(--text-dim); font-size:15px; line-height:1.6; margin:0 0 26px 0;}
+  .intro-meta{ display:flex; gap:18px; margin-bottom:26px; flex-wrap:wrap; }
+  .intro-meta div{ font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--text-dim); display:flex; align-items:center; gap:6px; }
+  .intro-meta span{color:var(--text); font-weight:600;}
+  .btn-start{
+    background:var(--brand); color:#1b140a; border:none; width:100%;
+    font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:16px;
+    padding:16px; border-radius:12px; cursor:pointer;
+  }
+  .btn-start:hover{opacity:0.92;}
+
+  .loading{ text-align:center; padding:40px 0; }
+  .loading .spin{
+    width:46px; height:46px; margin:0 auto 20px auto; border-radius:50%;
+    border:3px solid rgba(255,255,255,0.1); border-top-color:var(--brand);
+    animation:spin 0.9s linear infinite;
+  }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  .loading p{ font-family:'IBM Plex Mono',monospace; font-size:13px; color:var(--text-dim); }
+
+  .result-head{ text-align:center; margin-bottom:6px;}
+  .result-eyebrow{ font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:var(--text-dim); }
+  .result-title{ font-family:'Space Grotesk',sans-serif; font-size:22px; font-weight:700; margin:6px 0 22px 0; text-align:center; }
+
+  .gauge-wrap{ display:flex; flex-direction:column; align-items:center; margin-bottom:8px;}
+  .gauge-readout{ font-family:'IBM Plex Mono',monospace; font-size:34px; font-weight:600; margin-top:-6px; }
+  .gauge-level{ font-family:'Space Grotesk',sans-serif; font-size:15px; font-weight:600; padding:4px 14px; border-radius:20px; margin-top:8px; }
+
+  .axes{ display:flex; flex-direction:column; gap:16px; margin:26px 0; }
+  .axis-row .axis-label{ display:flex; justify-content:space-between; font-size:13px; color:var(--text-dim); margin-bottom:6px; font-family:'Inter',sans-serif; }
+  .axis-label b{ color:var(--text); font-weight:600;}
+  .capsule{ height:12px; border-radius:8px; background:rgba(255,255,255,0.06); overflow:hidden; }
+  .capsule-fill{ height:100%; border-radius:8px; transition:width 1s cubic-bezier(.2,.8,.2,1); }
+
+  .insight-box{
+    background:rgba(255,255,255,0.03); border:1px solid var(--line); border-radius:12px;
+    padding:16px 18px; margin-bottom:10px; font-size:14px; line-height:1.55; color:var(--text-dim);
+  }
+  .insight-box b{ color:var(--text); }
+
+  .insight-box-secondary{
+    background:rgba(255,255,255,0.015); border:1px solid var(--line); border-left:3px solid var(--brand);
+    border-radius:10px; padding:13px 16px; margin-bottom:16px; font-size:13px; line-height:1.5; color:var(--text-dim);
+  }
+  .insight-box-secondary .tag{
+    display:block; font-family:'IBM Plex Mono',monospace; font-size:10.5px; letter-spacing:0.08em;
+    text-transform:uppercase; color:var(--brand); margin-bottom:6px;
+  }
+  .insight-box-secondary b{ color:var(--text); }
+
+  .cta{ margin-top:24px; text-align:center; }
+  .cta p{ font-size:13px; color:var(--text-dim); margin-bottom:12px; }
+  .btn-cta{
+    background:var(--brand); color:#1b140a; border:none; width:100%;
+    font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:15px;
+    padding:16px; border-radius:12px; cursor:pointer;
+  }
+  .btn-cta:hover{opacity:0.92;}
+  .cta-sub{ font-size:11px; color:var(--text-dim); margin-top:10px; }
+
+  .lead-form{ margin-top:16px; text-align:left; }
+  .lead-field{
+    width:100%; background:rgba(255,255,255,0.03); border:1px solid var(--line);
+    border-radius:10px; padding:13px 14px; color:var(--text); font-family:'Inter',sans-serif;
+    font-size:14.5px; margin-bottom:10px;
+  }
+  .lead-field::placeholder{ color:var(--text-dim); }
+  .lead-field:focus{ outline:none; border-color:var(--brand); }
+  .lead-error{ font-size:12px; color:var(--critico); margin:-4px 0 10px 0; display:none; }
+  .lead-success{ text-align:center; padding:10px 0; }
+  .lead-success .check{
+    width:48px; height:48px; margin:0 auto 14px auto; border-radius:50%;
+    background:rgba(79,178,134,0.15); border:1px solid var(--ameno);
+    display:flex; align-items:center; justify-content:center; font-size:22px; color:var(--ameno);
+  }
+  .lead-success h3{ font-family:'Space Grotesk',sans-serif; font-size:17px; margin:0 0 6px 0; }
+  .lead-success p{ font-size:13px; color:var(--text-dim); margin:0; }
+  .btn-cta:disabled{ opacity:0.6; cursor:wait; }
+
+  .hidden{ display:none; }
+
+  @media (max-width:480px){
+    .panel{ padding:26px 20px; }
+    h1.q{ font-size:19px; }
+    .intro h1{ font-size:24px; }
+    .nps-btn{ min-width:30px; font-size:12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="brand-row">
+    <span>Raio-X <b>MEI</b> — F-cas <span class="ver-tag">v5</span></span>
+    <span id="stepCounter"></span>
+  </div>
+
+  <div class="panel" id="panel">
+
+    <div id="screen-intro">
+      <div class="intro-eyebrow">Diagnóstico gratuito · 2-3 min</div>
+      <h1>Seu MEI está pronto pra Reforma Tributária?</h1>
+      <p>Perguntas rápidas sobre sua rotina — sem enviar nenhum documento. No final, você vê exatamente onde estão os riscos e as oportunidades do seu negócio, num painel visual simples.</p>
+      <div class="intro-meta">
+        <div>⏱ <span>~2-3 min</span></div>
+        <div>📄 <span>Sem upload de documento</span></div>
+        <div>🔒 <span>Não pede CPF pra começar</span></div>
+      </div>
+      <button class="btn-start" onclick="startQuiz()">Começar meu Raio-X →</button>
+    </div>
+
+    <div id="screen-quiz" class="hidden">
+      <div class="gauge-progress" id="progressBar"></div>
+      <div id="questionsWrap"></div>
+      <div class="nav-row">
+        <button class="btn-back" id="backBtn" onclick="goBack()">← voltar</button>
+        <button class="btn-next" id="nextBtn" onclick="goNext()" disabled>Continuar →</button>
+      </div>
+    </div>
+
+    <div id="screen-loading" class="hidden">
+      <div class="loading">
+        <div class="spin"></div>
+        <p>CALCULANDO SEU RESULTADO...</p>
+      </div>
+    </div>
+
+    <div id="screen-results" class="hidden">
+      <div class="result-head">
+        <div class="result-eyebrow">Resultado do seu Raio-X</div>
+      </div>
+      <div class="result-title" id="resultTitle"></div>
+
+      <div class="gauge-wrap">
+        <svg id="gaugeSvg" width="260" height="150" viewBox="0 0 260 150"></svg>
+        <div class="gauge-readout" id="gaugeReadout"></div>
+        <div class="gauge-level" id="gaugeLevel"></div>
+      </div>
+
+      <div class="axes">
+        <div class="axis-row">
+          <div class="axis-label"><span>Risco</span><b id="riscoNum"></b></div>
+          <div class="capsule"><div class="capsule-fill" id="riscoFill"></div></div>
+        </div>
+        <div class="axis-row">
+          <div class="axis-label"><span>Oportunidade</span><b id="oportNum"></b></div>
+          <div class="capsule"><div class="capsule-fill" id="oportFill"></div></div>
+        </div>
+      </div>
+
+      <div class="insight-box" id="insightBox"></div>
+      <div class="insight-box-secondary" id="insightBoxSecondary"></div>
+
+      <div class="cta" id="ctaBlock">
+        <div id="ctaIntro">
+          <p>Um assessor da F-cas pode detalhar isso com você — sem custo, sem compromisso.</p>
+          <button class="btn-cta" onclick="showLeadForm()">Agendar conversa gratuita com um assessor</button>
+          <div class="cta-sub">15 min · por telefone ou WhatsApp · sem letra miúda</div>
+        </div>
+
+        <div id="ctaForm" class="lead-form hidden">
+          <input class="lead-field" id="leadNome" type="text" placeholder="Seu nome" />
+          <input class="lead-field" id="leadWhats" type="tel" placeholder="WhatsApp (com DDD)" />
+          <div class="lead-error" id="leadError">Preenche os dois campos pra gente conseguir te chamar.</div>
+          <button class="btn-cta" id="leadSubmitBtn" onclick="submitLead()">Confirmar agendamento →</button>
+          <div class="cta-sub">Um assessor entra em contato pelo WhatsApp em até 1 dia útil.</div>
+        </div>
+
+        <div id="ctaSuccess" class="lead-success hidden">
+          <div class="check">✓</div>
+          <h3>Recebido!</h3>
+          <p>Um assessor da F-cas vai te chamar no WhatsApp em breve.</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ---------------------------------------------------------------
+// MATRIZ v2 — cada pergunta pontua SÓ um eixo (sem sobreposição)
+// Risco: 4 perguntas | Oportunidade: 5 perguntas
+// ---------------------------------------------------------------
+
+const screens = [
+  {
+    id: 'segmento',
+    label: 'Sobre você',
+    questions: [
+      {
+        key: 'segmento', axis: null, type: 'choice',
+        text: 'Qual desses setores mais se parece com o seu negócio?',
+        options: [
+          { label: 'Transporte e logística' },
+          { label: 'Administrativo / vendas para empresas (B2B)' },
+          { label: 'Alimentação' },
+          { label: 'Beleza e estética' },
+          { label: 'Construção civil' },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'faturamento',
+    label: 'Faturamento · Risco',
+    questions: [
+      {
+        key: 'faturamento', axis: 'risco', type: 'choice',
+        text: 'Qual sua faixa de faturamento anual aproximado?',
+        options: [
+          { label: 'Até R$ 40.000', pts: 0 },
+          { label: 'R$ 40.000 a R$ 60.000', pts: 1 },
+          { label: 'R$ 60.000 a R$ 75.000', pts: 2 },
+          { label: 'R$ 75.000 a R$ 81.000', pts: 3 },
+          { label: 'Acima de R$ 81.000', pts: 4 },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'notafiscal',
+    label: 'Notas fiscais · Risco',
+    questions: [
+      {
+        key: 'notafiscal', axis: 'risco', type: 'choice',
+        text: 'Você emite nota fiscal em todas as vendas ou serviços?',
+        options: [
+          { label: 'Sempre', pts: 0 },
+          { label: 'Na maioria das vezes', pts: 1 },
+          { label: 'Só quando o cliente pede', pts: 3 },
+          { label: 'Quase nunca', pts: 4 },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'rotina',
+    label: 'Rotina do negócio · Risco',
+    questions: [
+      {
+        key: 'ajudantes', axis: 'risco', type: 'choice',
+        text: 'Alguém te ajuda no dia a dia, fixo ou com frequência?',
+        options: [
+          { label: 'Não tenho ajudante', pts: 0 },
+          { label: 'Sim, e está registrado', pts: 0 },
+          { label: 'Sim, mas não está registrado', pts: 4 },
+          { label: 'Às vezes, temporário e sem registro', pts: 3 },
+        ]
+      },
+      {
+        key: 'financas', axis: 'risco', type: 'choice',
+        text: 'Você separa o dinheiro do negócio do seu dinheiro pessoal?',
+        options: [
+          { label: 'Sim, sempre uso conta e controle separados', pts: 0 },
+          { label: 'Mais ou menos — às vezes uso a mesma conta', pts: 2 },
+          { label: 'Não, é tudo junto', pts: 4 },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'b2b',
+    label: 'Clientes · Oportunidade',
+    questions: [
+      {
+        key: 'b2b', axis: 'oport', type: 'choice',
+        text: 'Você vende ou presta serviço para outras empresas (CNPJ), além de pessoa física?',
+        options: [
+          { label: 'Sim, é a maior parte da minha renda', pts: 3 },
+          { label: 'Sim, uma parte da minha renda', pts: 3 },
+          { label: 'Ainda não, mas pretendo', pts: 4 },
+          { label: 'Não, atendo só pessoa física', pts: 1 },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'oportunidades-perdidas',
+    label: 'Oportunidades perdidas',
+    questions: [
+      {
+        key: 'perdeu_negocio', axis: 'oport', type: 'choice',
+        text: 'Você já perdeu algum negócio ou cliente por não emitir nota fiscal?',
+        options: [
+          { label: 'Sim, já aconteceu', pts: 4 },
+          { label: 'Não sei dizer ao certo', pts: 2 },
+          { label: 'Não, nunca aconteceu', pts: 0 },
+        ]
+      },
+      {
+        key: 'desvantagem', axis: 'oport', type: 'choice',
+        text: 'Você sente que perde competitividade por não gerar crédito de imposto pro cliente PJ?',
+        options: [
+          { label: 'Sim, sinto isso', pts: 4 },
+          { label: 'Às vezes', pts: 2 },
+          { label: 'Nunca senti isso', pts: 0 },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'crescimento',
+    label: 'Planos · Oportunidade',
+    questions: [
+      {
+        key: 'intencao_b2b', axis: 'oport', type: 'choice',
+        text: 'Buscar mais clientes empresa (CNPJ) é prioridade pra você nos próximos 12 meses?',
+        options: [
+          { label: 'Sim, é prioridade', pts: 4 },
+          { label: 'Talvez, ainda não decidi', pts: 2 },
+          { label: 'Não é foco agora', pts: 0 },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'nps',
+    label: 'Percepção · Oportunidade',
+    questions: [
+      {
+        key: 'nps_cbs', axis: 'oport', type: 'nps',
+        text: 'Quando você não emite nota fiscal, a empresa que te contrata não consegue abater esse valor no imposto dela — então, muitas vezes, prefere quem emite. De 0 a 10, o quanto você acha que isso pesa na hora de uma empresa escolher entre você e um concorrente que emite nota?',
+        // pontuação invertida: nota baixa = desconhece a vantagem = oportunidade alta
+      }
+    ]
+  },
+];
+
+let current = 0;
+const answers = {}; // key -> { idx / value, pts, axis }
+
+function totalScreens(){ return screens.length; }
+
+function startQuiz(){
+  document.getElementById('screen-intro').classList.add('hidden');
+  document.getElementById('screen-quiz').classList.remove('hidden');
+  renderScreen();
+}
+
+function renderProgress(){
+  const bar = document.getElementById('progressBar');
+  bar.innerHTML = '';
+  screens.forEach((s,i)=>{
+    const n = document.createElement('div');
+    n.className = 'notch' + (i < current ? ' done' : (i===current? ' current':''));
+    bar.appendChild(n);
+  });
+  document.getElementById('stepCounter').textContent = (current+1)+' / '+totalScreens();
+}
+
+function allAnsweredOnScreen(screen){
+  return screen.questions.every(q => answers[q.key] !== undefined);
+}
+
+function renderScreen(){
+  const screen = screens[current];
+  renderProgress();
+  const wrap = document.getElementById('questionsWrap');
+  wrap.innerHTML = '';
+
+  screen.questions.forEach((q, qi) => {
+    const block = document.createElement('div');
+    block.className = 'q-block';
+
+    const stepLabel = document.createElement('div');
+    stepLabel.className = 'step-label';
+    stepLabel.textContent = screen.label;
+    block.appendChild(stepLabel);
+
+    const h = document.createElement('h1');
+    h.className = 'q';
+    h.textContent = q.text;
+    block.appendChild(h);
+
+    if(q.type === 'choice'){
+      const optsWrap = document.createElement('div');
+      optsWrap.className = 'options';
+      q.options.forEach((opt, i) => {
+        const el = document.createElement('button');
+        const isSel = answers[q.key] && answers[q.key].idx === i;
+        el.className = 'opt' + (isSel ? ' selected' : '');
+        el.innerHTML = '<span class="dot"></span><span>'+opt.label+'</span>';
+        el.onclick = () => {
+          answers[q.key] = { idx: i, pts: opt.pts, axis: q.axis };
+          renderScreen();
+        };
+        optsWrap.appendChild(el);
+      });
+      block.appendChild(optsWrap);
+    } else if(q.type === 'nps'){
+      const npsWrap = document.createElement('div');
+      npsWrap.className = 'nps-row';
+      for(let v=0; v<=10; v++){
+        const b = document.createElement('button');
+        const isSel = answers[q.key] && answers[q.key].value === v;
+        b.className = 'nps-btn' + (isSel ? ' selected' : '');
+        b.textContent = v;
+        b.onclick = () => {
+          // pontuação invertida: nota baixa = oportunidade alta
+          const pts = (10 - v) / 10 * 4;
+          answers[q.key] = { value: v, pts: pts, axis: q.axis };
+          renderScreen();
+        };
+        npsWrap.appendChild(b);
+      }
+      block.appendChild(npsWrap);
+      const labels = document.createElement('div');
+      labels.className = 'nps-labels';
+      labels.innerHTML = '<span>0 · não pesa nada</span><span>10 · pesa muito</span>';
+      block.appendChild(labels);
+    }
+
+    wrap.appendChild(block);
+  });
+
+  document.getElementById('backBtn').disabled = current===0;
+  document.getElementById('nextBtn').disabled = !allAnsweredOnScreen(screen);
+  document.getElementById('nextBtn').textContent = current===screens.length-1 ? 'Ver meu resultado →' : 'Continuar →';
+}
+
+function goBack(){ if(current>0){ current--; renderScreen(); } }
+
+function goNext(){
+  if(current < screens.length-1){ current++; renderScreen(); }
+  else { showLoading(); }
+}
+
+function showLoading(){
+  document.getElementById('screen-quiz').classList.add('hidden');
+  document.getElementById('screen-loading').classList.remove('hidden');
+  setTimeout(computeAndShowResults, 1100);
+}
+
+// ---------- SCORING (sem sobreposição de eixo) ----------
+function computeAndShowResults(){
+  let riscoPts=0, riscoMax=0, oportPts=0, oportMax=0;
+
+  Object.keys(answers).forEach(key=>{
+    const a = answers[key];
+    if(!a.axis) return; // segmento não pontua
+    const maxPerQuestion = 4;
+    if(a.axis === 'risco'){ riscoPts += a.pts; riscoMax += maxPerQuestion; }
+    if(a.axis === 'oport'){ oportPts += a.pts; oportMax += maxPerQuestion; }
+  });
+
+  const riscoPct = Math.round((riscoPts/riscoMax)*100);
+  const oportPct = Math.round((oportPts/oportMax)*100);
+  const overall = Math.max(riscoPct, oportPct);
+
+  lastResult = {
+    riscoPct: riscoPct,
+    oportPct: oportPct,
+    nivelGeral: levelInfo(overall).name,
+  };
+
+  document.getElementById('screen-loading').classList.add('hidden');
+  document.getElementById('screen-results').classList.remove('hidden');
+
+  renderGauge(overall);
+  renderAxis('risco', riscoPct);
+  renderAxis('oport', oportPct);
+  renderInsight(riscoPct, oportPct);
+}
+
+function levelInfo(pct){
+  if(pct<=20) return {name:'Frio', color:'var(--frio)'};
+  if(pct<=40) return {name:'Ameno', color:'var(--ameno)'};
+  if(pct<=60) return {name:'Alerta', color:'var(--alerta)'};
+  if(pct<=80) return {name:'Quente', color:'var(--quente)'};
+  return {name:'Crítico', color:'var(--critico)'};
+}
+
+function renderAxis(prefix, pct){
+  const lvl = levelInfo(pct);
+  document.getElementById(prefix+'Num').textContent = pct+'%';
+  const fill = document.getElementById(prefix+'Fill');
+  fill.style.width = pct+'%';
+  fill.style.background = lvl.color;
+}
+
+function renderGauge(pct){
+  const lvl = levelInfo(pct);
+  document.getElementById('resultTitle').textContent = 'Seu painel geral';
+  document.getElementById('gaugeReadout').textContent = pct+'%';
+  document.getElementById('gaugeReadout').style.color = lvl.color;
+  const levelEl = document.getElementById('gaugeLevel');
+  levelEl.textContent = lvl.name.toUpperCase();
+  levelEl.style.color = lvl.color;
+  levelEl.style.background = 'color-mix(in srgb, '+lvl.color+' 18%, transparent)';
+  levelEl.style.border = '1px solid '+lvl.color;
+
+  const svg = document.getElementById('gaugeSvg');
+  const cx=130, cy=140, r=110;
+  const bandColors = ['var(--frio)','var(--ameno)','var(--alerta)','var(--quente)','var(--critico)'];
+  let arcs = '';
+  for(let i=0;i<5;i++){
+    const a0 = Math.PI - (i/5)*Math.PI;
+    const a1 = Math.PI - ((i+1)/5)*Math.PI;
+    const x0 = cx + r*Math.cos(a0), y0 = cy - r*Math.sin(a0);
+    const x1 = cx + r*Math.cos(a1), y1 = cy - r*Math.sin(a1);
+    arcs += `<path d="M ${x0} ${y0} A ${r} ${r} 0 0 1 ${x1} ${y1}" stroke="${bandColors[i]}" stroke-width="16" fill="none" stroke-linecap="butt" opacity="0.85"/>`;
+  }
+  const needleAngle = Math.PI - (pct/100)*Math.PI;
+  const nx = cx + (r-24)*Math.cos(needleAngle);
+  const ny = cy - (r-24)*Math.sin(needleAngle);
+  const needle = `<line x1="${cx}" y1="${cy}" x2="${nx}" y2="${ny}" stroke="var(--text)" stroke-width="3" stroke-linecap="round"/>
+                   <circle cx="${cx}" cy="${cy}" r="7" fill="var(--text)"/>`;
+  svg.innerHTML = arcs + needle;
+}
+
+function riscoMsg(riscoPct){
+  if(riscoPct>=61){
+    return '<b>O ponto de atenção é o Risco.</b> Suas respostas indicam sinais que podem gerar problema com o enquadramento do MEI ou com a Receita mais à frente — vale entender isso agora, com calma, antes que vire urgência.';
+  } else if(riscoPct>=41){
+    return '<b>Risco em nível de alerta.</b> Nada grave ainda, mas há pontos que merecem ajuste — principalmente organização financeira e emissão de notas.';
+  } else {
+    return '<b>Seu risco está controlado.</b> Os fundamentos estão bem cuidados.';
+  }
+}
+
+function oportMsg(oportPct){
+  if(oportPct>=61){
+    return '<b>Pode haver espaço real de crescimento com empresas (CNPJ).</b> Como MEI, o crédito de imposto que você transfere ao emitir nota é fixo e não cresce com o valor da venda — por isso, clientes maiores às vezes preferem fornecedores em outro regime. Vale simular com um assessor se migrar de regime destravaria mais contratos B2B, ou se hoje o MEI ainda é a opção mais vantajosa pra você.';
+  } else {
+    return '<b>Existe espaço de oportunidade</b>, principalmente se você pretende crescer vendendo para outras empresas. Um assessor pode te mostrar como se preparar.';
+  }
+}
+
+function renderInsight(riscoPct, oportPct){
+  const box = document.getElementById('insightBox');
+  const boxSecondary = document.getElementById('insightBoxSecondary');
+
+  const riscoIsMain = riscoPct >= oportPct;
+  const mainMsg = riscoIsMain ? riscoMsg(riscoPct) : oportMsg(oportPct);
+  const secondaryMsg = riscoIsMain ? oportMsg(oportPct) : riscoMsg(riscoPct);
+  const secondaryTag = riscoIsMain ? 'E sobre oportunidade' : 'E sobre risco';
+
+  box.innerHTML = mainMsg;
+  boxSecondary.innerHTML = '<span class="tag">' + secondaryTag + '</span>' + secondaryMsg;
+}
+
+// ---------------------------------------------------------------
+// CAPTURA DE LEAD + WEBHOOK (Make → Bitrix)
+// ---------------------------------------------------------------
+
+const WEBHOOK_URL = "https://hook.us2.make.com/gg0i9fojmirqgnnb7vgwhhm6urovk5eu";
+
+let lastResult = null; // guarda risco/oportunidade/segmento calculados no resultado
+
+function showLeadForm(){
+  document.getElementById('ctaIntro').classList.add('hidden');
+  document.getElementById('ctaForm').classList.remove('hidden');
+}
+
+function buildRespostasResumo(){
+  const resumo = {};
+  Object.keys(answers).forEach(key=>{
+    const a = answers[key];
+    resumo[key] = (a.value !== undefined) ? a.value : a.idx;
+  });
+  return resumo;
+}
+
+async function submitLead(){
+  const nome = document.getElementById('leadNome').value.trim();
+  const whats = document.getElementById('leadWhats').value.trim();
+  const errorEl = document.getElementById('leadError');
+
+  if(!nome || !whats){
+    errorEl.style.display = 'block';
+    return;
+  }
+  errorEl.style.display = 'none';
+
+  const btn = document.getElementById('leadSubmitBtn');
+  btn.disabled = true;
+  btn.textContent = 'Enviando...';
+
+  const payload = {
+    origem: 'raiox-mei-onda1',
+    nome: nome,
+    whatsapp: whats,
+    segmento: answers['segmento'] ? answers['segmento'].idx : null,
+    risco_pct: lastResult ? lastResult.riscoPct : null,
+    oportunidade_pct: lastResult ? lastResult.oportPct : null,
+    nivel_geral: lastResult ? lastResult.nivelGeral : null,
+    respostas: buildRespostasResumo(),
+    data_hora: new Date().toISOString(),
+  };
+
+  try{
+    await fetch(WEBHOOK_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  } catch(err){
+    // Não bloqueia o usuário se o webhook falhar — apenas registra o erro.
+    // O lead já foi coletado na tela; revisar log do Make se isso ocorrer com frequência.
+    console.error('Falha ao enviar lead para o webhook:', err);
+  }
+
+  document.getElementById('ctaForm').classList.add('hidden');
+  document.getElementById('ctaSuccess').classList.remove('hidden');
+}
+</script>
+
+</body>
+</html>
