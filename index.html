@@ -680,45 +680,63 @@ function buildRespostasResumo(){
 
 async function submitLead(){
   const nome = document.getElementById('leadNome').value.trim();
-  const whats = document.getElementById('leadWhats').value.trim();
+  const whatsInformado = document.getElementById('leadWhats').value.trim();
+  const digitos = whatsInformado.replace(/\D/g, '');
+  const whats = digitos.startsWith('55') && digitos.length >= 12 ? digitos.slice(2) : digitos;
   const errorEl = document.getElementById('leadError');
 
-  if(!nome || !whats){
+  if(!nome || !/^\d{10,11}$/.test(whats)){
+    errorEl.textContent = 'Preencha seu nome e um WhatsApp válido com DDD.';
     errorEl.style.display = 'block';
     return;
   }
   errorEl.style.display = 'none';
 
   const btn = document.getElementById('leadSubmitBtn');
+  const textoOriginal = btn.textContent;
   btn.disabled = true;
   btn.textContent = 'Enviando...';
+
+  const segmentoSelecionado = answers['segmento'];
+  const segmentoLabel = segmentoSelecionado
+    ? screens[0].questions[0].options[segmentoSelecionado.idx].label
+    : null;
 
   const payload = {
     origem: 'raiox-mei-onda1',
     nome: nome,
+    whats: whats,
     whatsapp: whats,
-    segmento: answers['segmento'] ? answers['segmento'].idx : null,
+    segmento: segmentoSelecionado ? segmentoSelecionado.idx : null,
+    segmento_label: segmentoLabel,
     risco_pct: lastResult ? lastResult.riscoPct : null,
     oportunidade_pct: lastResult ? lastResult.oportPct : null,
     nivel_geral: lastResult ? lastResult.nivelGeral : null,
     respostas: buildRespostasResumo(),
-    data_hora: new Date().toISOString(),
+    pagina_origem: window.location.href,
+    data_hora: new Date().toISOString()
   };
 
   try{
-    await fetch(WEBHOOK_URL, {
+    const response = await fetch(WEBHOOK_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(payload)
     });
-  } catch(err){
-    // Não bloqueia o usuário se o webhook falhar — apenas registra o erro.
-    // O lead já foi coletado na tela; revisar log do Make se isso ocorrer com frequência.
-    console.error('Falha ao enviar lead para o webhook:', err);
-  }
 
-  document.getElementById('ctaForm').classList.add('hidden');
-  document.getElementById('ctaSuccess').classList.remove('hidden');
+    if(!response.ok){
+      throw new Error(`Webhook respondeu HTTP ${response.status}.`);
+    }
+
+    document.getElementById('ctaForm').classList.add('hidden');
+    document.getElementById('ctaSuccess').classList.remove('hidden');
+  } catch(err){
+    console.error('Falha ao enviar lead para o webhook:', err);
+    errorEl.textContent = 'Não foi possível registrar seus dados agora. Tente novamente em alguns instantes.';
+    errorEl.style.display = 'block';
+    btn.disabled = false;
+    btn.textContent = textoOriginal;
+  }
 }
 </script>
 
